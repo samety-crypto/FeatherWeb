@@ -50,7 +50,6 @@ class FeatherWeb(Gtk.Window):
         self.nb = Gtk.Notebook()
         self.nb.set_scrollable(True)
         self.nb.set_show_border(False)
-        self.nb.connect("switch-page", self.on_switch)
         vbox.pack_start(self.nb, False, False, 0)
 
         self.plus_box = Gtk.Box()
@@ -101,6 +100,7 @@ class FeatherWeb(Gtk.Window):
         vbox.pack_start(self.stack, True, True, 0)
 
         self.nouvel_onglet()
+        self.nb.connect("switch-page", self.on_switch)
         self.show_all()
 
     def wv(self):
