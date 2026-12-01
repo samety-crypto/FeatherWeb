@@ -1,27 +1,27 @@
-# 🌐 Minimalist GTK Web Browser
+# 🌐 GTK Browser
 
-Un navigateur web léger, rapide et minimaliste développé en **Python 3** avec **GTK 3.0** et **WebKitGTK**. 
+Un navigateur web léger, rapide et autonome encapsulé dans un simple script shell (`.sh`), propulsé par **Python 3**, **GTK 3.0** et **WebKitGTK**.
 
-Conçu pour offrir une expérience de navigation épurée, il intègre nativement le moteur de recherche rétro/léger **FrogFind** par défaut et permet l'ouverture de fichiers locaux.
+Conçu pour offrir une expérience de navigation épurée et sans installation complexe, il intègre nativement le moteur de recherche rétro/léger **FrogFind** par défaut et permet l'ouverture de fichiers locaux.
 
 ---
 
 ## ✨ Fonctionnalités principales
 
-* **Interface GTK native** : Intégration fluide avec les environnements de bureau Linux (icône Mint-Y supportée).
+* **Tout-en-un (`.sh`)** : Aucun projet lourd à déployer, tout le code Python est exécuté directement via un script Bash (`<< 'PY'`).
+* **Interface GTK native** : Intégration fluide avec les environnements de bureau Linux (icône Mint-Y prise en charge).
 * **Gestion multi-onglets** : Utilisation de `Gtk.Notebook` avec défilement des onglets et un bouton d'ajout rapide (`+`).
 * **Barre de navigation complète** :
   * Boutons Précédent, Suivant et Actualiser.
-  * Sélecteur de fichiers locaux (`Fichier`) pour ouvrir des documents HTML/texte directement.
+  * Sélecteur de fichiers locaux (`Fichier`) pour ouvrir vos documents HTML/texte directement.
   * Barre d'adresse intelligente servant à la fois d'URL et de barre de recherche.
 * **Moteur de recherche léger** : Configuré par défaut sur [FrogFind](http://frogfind.com) pour une navigation ultra-rapide et sans distraction.
-* **Support CSS personnalisé** : Architecture prévue pour l'injection de feuilles de style (`css_os_uri`).
 
 ---
 
 ## 🛠️ Prérequis
 
-Pour exécuter ce navigateur, vous devez disposer de Python 3 ainsi que des bibliothèques système **PyGObject**, **GTK 3** et **WebKitGTK**.
+Pour exécuter **GTK Browser**, votre système doit disposer de **Bash**, **Python 3** ainsi que des liaisons **PyGObject**, **GTK 3** et **WebKitGTK**.
 
 ### Sur Debian / Ubuntu / Linux Mint :
 ```bash
@@ -31,27 +31,26 @@ sudo apt install python3 python3-gi gir1.2-gtk-3.0 gir1.2-webkit2-4.0
 
 ---
 
-## 🚀 Installation et Lancement
+## 🚀 Utilisation
 
 1. **Rendre le script exécutable** :
    ```bash
-   chmod +x navigateur.py
+   chmod +x gtk-browser.sh
    ```
-   *(ou `.sh` si vous utilisez le lanceur `#!/bin/bash` avec heredoc Python).*
 
-2. **Lancer le navigateur** :
+2. **Lancer GTK Browser** :
    ```bash
-   ./navigateur.py
+   ./gtk-browser.sh
    ```
 
 ---
 
-## 🏗️ Architecture du code
+## 🏗️ Architecture du script
 
-Le script repose sur la classe principale `WebBrowser(Gtk.Window)` structurée en trois zones verticales (`Gtk.Box`) :
+Le fichier `.sh` utilise un *Here Document* (`python3 - << 'PY'`) pour lancer instantanément l'application sans créer de fichiers temporaires. Le cœur repose sur la classe `WebBrowser(Gtk.Window)` structurée en trois zones verticales (`Gtk.Box`) :
 
-1. **Barre d'onglets supérieure (`Gtk.Notebook`)** : Gère l'affichage des pages ouvertes et l'onglet factice permettant d'en créer de nouveaux.
-2. **Barre d'outils et d'adresse** : Regroupe les contrôles de navigation (`b_ret`, `b_sui`, `btn_reload`), le bouton d'importation de fichier (`b_fic`) et le champ de saisie (`url_bar`).
+1. **Barre d'onglets supérieure (`Gtk.Notebook`)** : Gère les pages ouvertes et l'onglet factice permettant d'en créer de nouveaux.
+2. **Barre d'outils et d'adresse** : Regroupe les contrôles de navigation (`b_ret`, `b_sui`, `btn_reload`), le bouton d'importation (`b_fic`) et le champ de saisie (`url_bar`).
 3. **Zone d'affichage WebKit** : Conteneur principal où sont rendues les pages web via le moteur `WebKit`.
 
 ---
