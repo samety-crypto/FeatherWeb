@@ -169,7 +169,7 @@ class FeatherWeb(Gtk.Window):
             self.stack.set_visible_child(wv)
             uri = wv.get_uri() or ""
             self.url_bar.set_text("" if uri == "about:blank" else uri)
-            self.b_zr.set_label(f"{int(round(wv.get_zoom_level() * 100))}%")
+            self.b_zr.set_label("{}%".format(int(round(wv.get_zoom_level() * 100))))
 
     def on_enter(self, entry):
         t = entry.get_text().strip()
@@ -196,7 +196,7 @@ class FeatherWeb(Gtk.Window):
         wv = self.wv()
         z = 1.0 if reset else round(max(0.3, min(3.0, wv.get_zoom_level() + d)), 2)
         wv.set_zoom_level(z)
-        self.b_zr.set_label(f"{int(round(z * 100))}%")
+        self.b_zr.set_label("{}%".format(int(round(z * 100))))
 
     def maj_titre(self, wv, p):
         t = wv.get_title() or "Nouvel onglet"
