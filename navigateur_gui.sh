@@ -192,7 +192,7 @@ class FeatherWeb(Gtk.Window):
         elif "." in t and " " not in t:
             url = "https://" + t
         else:
-            url = "http://frogfind.com" + quote_plus(t)
+            url = "http://frogfind.com/search?q=" + quote_plus(t)
         self.wv().load_uri(url)
 
     def on_drop(self, w, ctx, x, y, data, info, time):
