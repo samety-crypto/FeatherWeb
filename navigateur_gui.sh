@@ -10,7 +10,6 @@ except ImportError:
 import gi
 gi.require_version('Gtk', '3.0')
 
-# Détection automatique de la version de WebKit installée sur l'OS
 USE_WK2 = True
 try:
     try:
@@ -61,7 +60,7 @@ class FeatherWeb(Gtk.Window):
         lbl_p.set_margin_end(10)
         self.nb.append_page(self.plus_box, lbl_p)
 
-        # 2. Barre de navigation + Zoom + URL
+        # 2. Barre de navigation + URL + Zoom à droite
         barre = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         barre.set_margin_top(4)
         barre.set_margin_bottom(4)
@@ -76,7 +75,11 @@ class FeatherWeb(Gtk.Window):
         b_sui.connect("clicked", lambda w: self.wv().go_forward())
         b_rel.connect("clicked", lambda w: self.wv().reload())
 
-        # Gestionnaire de zoom
+        self.url_bar = Gtk.Entry()
+        self.url_bar.set_placeholder_text("Adresse, recherche, ou glisser-déposer un fichier...")
+        self.url_bar.connect("activate", self.on_enter)
+
+        # Gestionnaire de zoom (placé à droite)
         z_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
         z_box.get_style_context().add_class("linked")
         b_zm = Gtk.Button(label="−")
@@ -88,13 +91,10 @@ class FeatherWeb(Gtk.Window):
         for b in (b_zm, self.b_zr, b_zp):
             z_box.pack_start(b, False, False, 0)
 
-        self.url_bar = Gtk.Entry()
-        self.url_bar.set_placeholder_text("Adresse, recherche, ou glisser-déposer un fichier...")
-        self.url_bar.connect("activate", self.on_enter)
-
-        for w in (b_ret, b_sui, b_rel, z_box):
+        for w in (b_ret, b_sui, b_rel):
             barre.pack_start(w, False, False, 0)
         barre.pack_start(self.url_bar, True, True, 0)
+        barre.pack_start(z_box, False, False, 0)
 
         # 3. Zone des pages
         self.stack = Gtk.Stack()
@@ -115,27 +115,35 @@ class FeatherWeb(Gtk.Window):
         wv.drag_dest_add_uri_targets()
         wv.connect("drag-data-received", self.on_drop)
 
+        # Conteneur défilant (indispensable pour scroller avec WebKit 3.0)
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+        scroll.add(wv)
+        scroll.show_all()
+
         hdr = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
         lbl = Gtk.Label(label="Nouvel onglet")
-        lbl.set_max_width_chars(18)
+        lbl.set_width_chars(16)
+        lbl.set_max_width_chars(20)
         lbl.set_ellipsize(Pango.EllipsizeMode.END)
+        lbl.set_xalign(0.0)
         btn_x = Gtk.Button(label="×")
         btn_x.set_relief(Gtk.ReliefStyle.NONE)
-        btn_x.connect("clicked", self.fermer_onglet, wv)
+        btn_x.connect("clicked", self.fermer_onglet, scroll)
         hdr.pack_start(lbl, True, True, 0)
         hdr.pack_start(btn_x, False, False, 0)
         hdr.show_all()
 
         dummy = Gtk.Box()
         dummy.wv = wv
+        dummy.scroll = scroll
         dummy.lbl = lbl
         pos = self.nb.get_n_pages() - 1
         self.nb.insert_page(dummy, hdr, pos)
         self.nb.show_all()
-        self.stack.add(wv)
-        wv.show()
+        self.stack.add(scroll)
         self.nb.set_current_page(pos)
-        self.stack.set_visible_child(wv)
+        self.stack.set_visible_child(scroll)
 
         if url == "about:blank":
             wv.load_uri("about:blank")
@@ -144,29 +152,31 @@ class FeatherWeb(Gtk.Window):
         else:
             wv.load_uri(url)
 
-    def fermer_onglet(self, btn, wv):
+    def fermer_onglet(self, btn, scroll):
         if self.nb.get_n_pages() <= 2:
-            wv.load_uri("about:blank")
+            p0 = self.nb.get_nth_page(0)
+            p0.wv.load_uri("about:blank")
             self.url_bar.set_text("")
-            self.nb.get_nth_page(0).lbl.set_text("Nouvel onglet")
+            p0.lbl.set_text("Nouvel onglet")
             return
         for i in range(self.nb.get_n_pages() - 1):
             p = self.nb.get_nth_page(i)
-            if getattr(p, "wv", None) == wv:
+            if getattr(p, "scroll", None) == scroll:
                 if self.nb.get_current_page() == i:
                     self.nb.set_current_page(max(0, i - 1))
                 self.nb.remove_page(i)
-                self.stack.remove(wv)
-                wv.destroy()
+                self.stack.remove(scroll)
+                scroll.destroy()
                 break
 
     def on_switch(self, nb, page, num):
         if page == self.plus_box:
             GLib.idle_add(self.nouvel_onglet)
             return
+        scroll = getattr(page, "scroll", None)
         wv = getattr(page, "wv", None)
-        if wv:
-            self.stack.set_visible_child(wv)
+        if scroll and wv:
+            self.stack.set_visible_child(scroll)
             uri = wv.get_uri() or ""
             self.url_bar.set_text("" if uri == "about:blank" else uri)
             self.b_zr.set_label("{}%".format(int(round(wv.get_zoom_level() * 100))))
