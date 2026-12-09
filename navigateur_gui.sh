@@ -2,6 +2,7 @@
 
 python3 - << 'PY'
 import os
+import base64
 try:
     from urllib.parse import quote_plus
 except ImportError:
@@ -38,10 +39,24 @@ class FeatherWeb(Gtk.Window):
             except Exception:
                 pass
 
-        # Activation du Glisser-Déposer
-        self.drag_dest_set(Gtk.DestDefaults.ALL, [], Gdk.DragAction.COPY)
-        self.drag_dest_add_uri_targets()
-        self.connect("drag-data-received", self.on_drop)
+                # Récupération des couleurs réelles du thème GTK (clair ou sombre)
+        ctx = self.get_style_context()
+        ok_bg, c_bg = ctx.lookup_color("theme_base_color")
+        if not ok_bg:
+            ok_bg, c_bg = ctx.lookup_color("theme_bg_color")
+        ok_fg, c_fg = ctx.lookup_color("theme_fg_color")
+
+        bg_hex = "#{:02x}{:02x}{:02x}".format(int(c_bg.red*255), int(c_bg.green*255), int(c_bg.blue*255)) if ok_bg else "#ffffff"
+        fg_hex = "#{:02x}{:02x}{:02x}".format(int(c_fg.red*255), int(c_fg.green*255), int(c_fg.blue*255)) if ok_fg else "#000000"
+
+        css_theme = (
+            "html, body {{ background-color: {bg}; color: {fg}; font-family: sans-serif; }}\n"
+            "input, button, select, textarea {{ background-color: {bg}; color: {fg}; border: 1px solid {fg}; }}\n"
+        ).format(bg=bg_hex, fg=fg_hex)
+
+        self.css_os_uri = "data:text/css;base64," + base64.b64encode(css_theme.encode("utf-8")).decode("ascii")
+        self.html_vide = "<!DOCTYPE html><html><head><style>body{{background:{bg};margin:0;}}</style></head><body></body></html>".format(bg=bg_hex)
+
 
         vbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         self.add(vbox)
@@ -90,6 +105,12 @@ class FeatherWeb(Gtk.Window):
         for b in (b_zm, self.b_zr, b_zp):
             z_box.pack_start(b, False, False, 0)
 
+        # Glisser-déposer sécurisé sur la barre d'outils (sans conflit avec WebKit)
+        barre.drag_dest_set(Gtk.DestDefaults.ALL, [], Gdk.DragAction.COPY)
+        barre.drag_dest_add_uri_targets()
+        barre.connect("drag-data-received", self.on_drop)
+
+
         for w in (b_ret, b_sui, b_rel):
             barre.pack_start(w, False, False, 0)
         barre.pack_start(self.url_bar, True, True, 0)
@@ -109,11 +130,15 @@ class FeatherWeb(Gtk.Window):
 
     def nouvel_onglet(self, url="about:blank"):
         wv = WebKitMod.WebView()
+        settings = wv.get_settings()
+        if hasattr(settings, "set_property"):
+            try:
+                settings.set_property("user-stylesheet-uri", self.css_os_uri)
+            except Exception:
+                pass
+
         wv.connect("notify::title", self.maj_titre)
         wv.connect("notify::uri", self.maj_uri)
-        wv.drag_dest_set(Gtk.DestDefaults.ALL, [], Gdk.DragAction.COPY)
-        wv.drag_dest_add_uri_targets()
-        wv.connect("drag-data-received", self.on_drop)
 
         # Conteneur défilant (indispensable pour scroller avec WebKit 3.0)
         scroll = Gtk.ScrolledWindow()
@@ -146,7 +171,7 @@ class FeatherWeb(Gtk.Window):
         self.stack.set_visible_child(scroll)
 
         if url == "about:blank":
-            wv.load_uri("about:blank")
+            wv.load_string(self.html_vide, "text/html", "UTF-8", "about:blank")
             self.url_bar.set_text("")
             self.url_bar.grab_focus()
         else:
@@ -155,7 +180,7 @@ class FeatherWeb(Gtk.Window):
     def fermer_onglet(self, btn, scroll):
         if self.nb.get_n_pages() <= 2:
             p0 = self.nb.get_nth_page(0)
-            p0.wv.load_uri("about:blank")
+            p0.wv.load_string(self.html_vide, "text/html", "UTF-8", "about:blank")
             self.url_bar.set_text("")
             p0.lbl.set_text("Nouvel onglet")
             return
@@ -192,7 +217,7 @@ class FeatherWeb(Gtk.Window):
         elif "." in t and " " not in t:
             url = "https://" + t
         else:
-            url = "http://frogfind.com/search?q=" + quote_plus(t)
+            url = "http://frogfind.com/?q=" + quote_plus(t)
         self.wv().load_uri(url)
 
     def on_drop(self, w, ctx, x, y, data, info, time):
